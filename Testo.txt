@@ -1,0 +1,1642 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>L'Avventura delle Storie</title>
+    <!-- Font ad alta leggibilità Lexend pensato per bambini con dislessia -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --bg-cream: #fdf8ee;
+            --card-cream: #fffdf8;
+            --ink-dark: #2b2b2b;
+            --border-soft: #e2d4b7;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-cream);
+            color: var(--ink-dark);
+            font-family: 'Lexend', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        .dyslexia-text {
+            font-family: 'Lexend', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.8;
+            letter-spacing: 0.02em;
+            word-spacing: 0.08em;
+        }
+
+        #appShell {
+            display: flex;
+            flex-direction: column;
+            width: 100vw;
+            height: 100dvh;
+            background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 58%, #fdf8ee 100%);
+            position: relative;
+        }
+
+        #hudBar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 8px 14px;
+            background: rgba(255, 253, 248, 0.96);
+            border-bottom: 2px solid var(--border-soft);
+            z-index: 20;
+            flex-shrink: 0;
+        }
+
+        .hud-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 9999px;
+            background: var(--bg-cream);
+            border: 2px solid #decfa9;
+            font-weight: 700;
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+
+        #gameWrapper {
+            position: relative;
+            flex: 1 1 auto;
+            width: 100%;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        #toastBanner {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(30, 41, 59, 0.94);
+            color: #fffdf8;
+            padding: 8px 18px;
+            border-radius: 9999px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            z-index: 30;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            max-width: 92vw;
+            text-align: center;
+        }
+
+        #toastBanner.show {
+            opacity: 1;
+        }
+
+        #enterPipeBtn {
+            position: absolute;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 35;
+            padding: 12px 24px;
+            border-radius: 9999px;
+            background: #22c55e;
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 1.05rem;
+            border: 3px solid #14532d;
+            border-bottom-width: 6px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        #touchControls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+            background: rgba(255, 253, 248, 0.96);
+            border-top: 2px solid var(--border-soft);
+            z-index: 20;
+            flex-shrink: 0;
+        }
+
+        .touch-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 20px;
+            font-weight: 800;
+            border-bottom: 5px solid rgba(0, 0, 0, 0.22);
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            transition: transform 0.08s ease;
+        }
+
+        .touch-btn:active, .touch-btn.pressed {
+            transform: translateY(3px);
+            border-bottom-width: 2px;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(4px);
+            z-index: 99999;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.hidden {
+            display: none !important;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 640px;
+            max-height: 92dvh;
+            overflow-y: auto;
+            background: var(--card-cream);
+            border: 3px solid #d8c7a6;
+            border-radius: 28px;
+            padding: 22px;
+            box-shadow: 0 22px 55px rgba(0, 0, 0, 0.28);
+        }
+
+        .char-card {
+            border: 3px solid #decfa9;
+            background: var(--bg-cream);
+            border-radius: 22px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+        }
+
+        .char-card:hover, .char-card:active {
+            transform: translateY(-2px);
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .game-btn {
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            transition: transform 0.1s ease;
+        }
+
+        .game-btn:active {
+            transform: scale(0.97);
+        }
+    </style>
+</head>
+<body>
+    <div id="appShell">
+        <!-- HUD Superiore -->
+        <header id="hudBar">
+            <div class="flex items-center gap-2 flex-wrap">
+                <span id="hudCharBadge" class="hud-pill">🎀 Mia</span>
+                <span id="hudDoors" class="hud-pill">🚪 0 / 6</span>
+                <span id="hudLives" class="hud-pill" aria-label="Vite rimaste">❤️❤️❤️</span>
+                <span id="hudShopsBadge" class="hud-pill bg-[#dcfce7] border-[#86efac] text-[#14532d]">🏪 0 / 2</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="hudCoins" class="hud-pill">🪙 0</span>
+                <button type="button" onclick="window.restartGame()" class="game-btn hud-pill bg-[#fef3c7] hover:bg-[#fde68a]" title="Ricomincia">
+                    🔄
+                </button>
+            </div>
+        </header>
+
+        <!-- Area di Gioco Canvas -->
+        <main id="gameWrapper">
+            <canvas id="gameCanvas"></canvas>
+            <div id="toastBanner"></div>
+            <button id="enterPipeBtn" type="button" class="hidden game-btn" onclick="window.openShopModal()">
+                🟩 Entra nel Tubo (Negozio)
+            </button>
+        </main>
+
+        <!-- Controlli Touch ben distanziati -->
+        <footer id="touchControls">
+            <div class="flex items-center gap-5">
+                <button id="btnLeft" type="button" class="touch-btn w-16 h-16 sm:w-20 sm:h-20 bg-[#60a5fa] text-white text-3xl" aria-label="Sinistra">
+                    ⬅️
+                </button>
+                <button id="btnRight" type="button" class="touch-btn w-16 h-16 sm:w-20 sm:h-20 bg-[#60a5fa] text-white text-3xl" aria-label="Destra">
+                    ➡️
+                </button>
+            </div>
+            <button id="btnJump" type="button" class="touch-btn px-7 h-16 sm:h-20 bg-[#4ade80] text-[#14532d] text-xl sm:text-2xl" aria-label="Salta">
+                ⬆️ SALTA
+            </button>
+        </footer>
+    </div>
+
+    <!-- 1. SCHERMATA INIZIALE -->
+    <div id="startModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+        <div class="modal-card text-center">
+            <div class="text-5xl mb-2">📚🍄</div>
+            <h1 id="startTitle" class="text-2xl sm:text-3xl font-extrabold text-[#1e3a8a] mb-2">
+                L'Avventura delle Storie
+            </h1>
+            <p class="dyslexia-text text-base sm:text-lg text-[#3f3f46] mb-4">
+                Corri, salta sulle nuvole morbide, schiva gli spuntoni e raccogli le monete!
+                Davanti a ogni <strong>Porta Magica</strong> trovi una breve storia da leggere o ascoltare
+                per sbloccare il passaggio. Nessun timer: leggi con tutta la calma che vuoi.
+            </p>
+            <div class="bg-[#fdf8ee] border-2 border-[#e2d4b7] rounded-2xl p-3.5 mb-5 text-left text-sm sm:text-base dyslexia-text">
+                <div>🎮 <strong>PC:</strong> Frecce o A / D per correre, Spazio o Su per saltare, Giù per entrare nei tubi.</div>
+                <div>📱 <strong>Telefono / Tablet:</strong> Usa i grandi pulsanti in basso.</div>
+                <div>🟩 <strong>2 Negozi:</strong> Trovi <strong>Negozio 1</strong> e <strong>Negozio 2</strong> nei Tubi Verdi lungo il percorso!</div>
+            </div>
+            <button id="startGameBtn" type="button" onclick="window.openCharacterSelect()" class="game-btn w-full py-4 px-6 rounded-2xl bg-[#22c55e] hover:bg-[#16a34a] text-white font-extrabold text-xl sm:text-2xl border-b-4 border-[#15803d]">
+                Inizia a giocare!
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. SCHERMATA SCELTA PERSONAGGIO -->
+    <div id="characterModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="charTitle">
+        <div class="modal-card text-center">
+            <h2 id="charTitle" class="text-2xl sm:text-3xl font-extrabold text-[#1e3a8a] mb-2">
+                Scegli il tuo personaggio
+            </h2>
+            <p class="dyslexia-text text-base text-[#4b5563] mb-5">
+                Con chi vuoi affrontare le 6 Porte Magiche?
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <button type="button" onclick="window.startGameWithChar('mia')" class="char-card flex flex-col items-center">
+                    <canvas id="previewMiaCanvas" width="110" height="110" class="rounded-2xl bg-[#fdf2f8] border-2 border-[#fbcfe8] mb-2"></canvas>
+                    <div class="text-xl font-extrabold text-[#7e22ce]">Mia</div>
+                    <div class="text-sm text-[#4b5563] mt-1">Coda di cavallo, fiocco rosa e vestito viola/rosa</div>
+                </button>
+                <button type="button" onclick="window.startGameWithChar('leo')" class="char-card flex flex-col items-center">
+                    <canvas id="previewLeoCanvas" width="110" height="110" class="rounded-2xl bg-[#eff6ff] border-2 border-[#bfdbfe] mb-2"></canvas>
+                    <div class="text-xl font-extrabold text-[#1d4ed8]">Leo</div>
+                    <div class="text-sm text-[#4b5563] mt-1">Cappellino blu/verde e maglia blu/arancione</div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. MODALE STORIA / PORTA MAGICA -->
+    <div id="storyModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="storyTitle">
+        <div class="modal-card">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 id="storyTitle" class="text-xl sm:text-2xl font-extrabold text-[#1e3a8a] flex items-center gap-2"></h2>
+                <div class="flex items-center gap-2">
+                    <button id="listenBtn" type="button" onclick="window.speakStorySafely()" class="game-btn px-3.5 py-2 rounded-xl bg-[#3b82f6] hover:bg-[#2563eb] text-white font-bold text-sm sm:text-base">
+                        🔊 Ascolta la storia
+                    </button>
+                    <button id="stopSpeechBtn" type="button" onclick="window.stopSpeechSafely()" class="game-btn hidden px-3.5 py-2 rounded-xl bg-[#ef4444] hover:bg-[#dc2626] text-white font-bold text-sm sm:text-base">
+                        ⏹️ Ferma
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-[#fdf8ee] border-2 border-[#e2d4b7] rounded-2xl p-4 mb-4">
+                <p id="storyText" class="dyslexia-text text-base sm:text-lg text-[#2b2b2b] whitespace-pre-line m-0"></p>
+            </div>
+
+            <p id="storyQuestion" class="dyslexia-text font-bold text-base sm:text-lg text-[#1e3a8a] mb-3"></p>
+            <div id="storyOptions" class="space-y-4"></div>
+            <div id="storyFeedback" class="hidden mt-4"></div>
+        </div>
+    </div>
+
+    <!-- 4. SCHERMATA NEGOZIO MAGICO (TUBI VERDI 1 E 2) -->
+    <div id="shopModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+        <div class="modal-card">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 id="shopTitle" class="text-2xl sm:text-3xl font-extrabold text-[#15803d] flex items-center gap-2">
+                    🟩 Negozio Magico
+                </h2>
+                <span id="shopCoinsBadge" class="hud-pill text-base bg-[#fef08a] border-[#eab308] text-[#854d0e]">
+                    🪙 0 monete
+                </span>
+            </div>
+
+            <div class="bg-[#fdf8ee] border-2 border-[#e2d4b7] rounded-2xl p-4 mb-4 flex flex-col sm:flex-row items-center justify-center gap-4">
+                <canvas id="shopPreviewCanvas" width="120" height="120" class="rounded-2xl bg-[#e0f2fe] border-2 border-[#bae6fd]"></canvas>
+                <div class="text-center sm:text-left dyslexia-text">
+                    <div id="shopPreviewName" class="text-xl font-extrabold text-[#1e3a8a]">Mia</div>
+                    <p id="shopSubtitle" class="text-sm sm:text-base text-[#4b5563] m-0">
+                        Compra nuovi accessori con le tue monete e indossali subito!
+                    </p>
+                </div>
+            </div>
+
+            <div id="shopItemsList" class="space-y-3 mb-5"></div>
+
+            <button type="button" onclick="window.closeShopModal()" class="game-btn w-full py-3.5 px-6 rounded-2xl bg-[#22c55e] hover:bg-[#16a34a] text-white font-extrabold text-xl border-b-4 border-[#15803d]">
+                Torna a giocare
+            </button>
+        </div>
+    </div>
+
+    <!-- 5. SCHERMATA "Hai finito le vite!" -->
+    <div id="gameOverModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+        <div class="modal-card text-center">
+            <div class="text-6xl mb-2">💛🌈</div>
+            <h2 id="gameOverTitle" class="text-3xl sm:text-4xl font-extrabold text-[#1e3a8a] mb-2">
+                Hai finito le vite!
+            </h2>
+            <p class="dyslexia-text text-base sm:text-lg text-[#3f3f46] mb-5">
+                Non preoccuparti, stai andando benissimo! Fai un bel respiro e riprova con tutti e <strong>3 i cuori pieni</strong>.
+            </p>
+            <button type="button" onclick="window.retryLevel()" class="game-btn w-full py-4 px-6 rounded-2xl bg-[#22c55e] hover:bg-[#16a34a] text-white font-extrabold text-xl sm:text-2xl border-b-4 border-[#15803d]">
+                Riprova
+            </button>
+        </div>
+    </div>
+
+    <!-- 6. SCHERMATA FINALE "HAI FINITO" -->
+    <div id="victoryModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+        <div class="modal-card text-center">
+            <div class="text-6xl mb-2">🏆🎉</div>
+            <h2 id="victoryTitle" class="text-4xl sm:text-5xl font-extrabold text-[#15803d] tracking-wide mb-2">
+                HAI FINITO
+            </h2>
+            <p class="dyslexia-text text-base sm:text-lg text-[#3f3f46] mb-4">
+                Bravissimo! Hai completato l'avventura e raggiunto la bandierina finale!
+            </p>
+            <div id="victoryStats" class="bg-[#fdf8ee] border-2 border-[#decfa9] rounded-2xl p-4 mb-5 font-bold text-lg sm:text-xl text-[#1e3a8a]"></div>
+            <button type="button" onclick="window.restartGame()" class="game-btn w-full py-4 px-6 rounded-2xl bg-[#22c55e] hover:bg-[#16a34a] text-white font-extrabold text-xl sm:text-2xl border-b-4 border-[#15803d]">
+                Gioca di nuovo
+            </button>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =========================================================
+            // 1. LE 6 STORIE BREVI (font Lexend, 7-9 righe)
+            // =========================================================
+            var STORIES = [
+                {
+                    id: 'bosco-suoni',
+                    emoji: '🌲',
+                    title: 'Il Bosco dei Suoni',
+                    text: 'Nel Bosco dei Suoni ogni foglia canta una nota.\nIl vento soffia piano tra i rami alti.\nUn pettirosso risponde con un trillo allegro.\nAnche i sassi del sentiero fanno tic-tac.\nGli animali si fermano ad ascoltare.\nNon c’è fretta, solo musica gentile.\nChi cammina piano impara la canzone.',
+                    question: 'Cosa succede nel Bosco dei Suoni?',
+                    options: [
+                        'Le foglie e gli animali fanno musica gentile',
+                        'Piove ghiaccio tutto il giorno',
+                        'Gli alberi si addormentano per un anno'
+                    ],
+                    correctIndex: 0
+                },
+                {
+                    id: 'ponte-lucciole',
+                    emoji: '✨',
+                    title: 'Il Ponte delle Lucciole',
+                    text: 'Quando scende la sera, il fiume diventa scuro.\nDecine di lucciole accendono piccole lanterne.\nSi mettono in fila sopra il vecchio ponte di legno.\nLampeggiano piano per mostrare la strada.\nUna rana salta contenta sull’ultima tavola.\nLa luce gialla scalda il cuore di chi passa.\nGrazie alle lucciole nessuno si perde.',
+                    question: 'A cosa servono le lucciole sul ponte?',
+                    options: [
+                        'A spaventare i pesci del fiume',
+                        'A illuminare la strada con piccole luci',
+                        'A chiudere il ponte di legno'
+                    ],
+                    correctIndex: 1
+                },
+                {
+                    id: 'tesoro-fiume',
+                    emoji: '💧',
+                    title: 'Il Tesoro del Fiume',
+                    text: 'In fondo all’acqua limpida brillano pietre lisce.\nNon sono monete d’oro, ma ricordi del fiume.\nUna tartaruga le raccoglie con molta cura.\nOgni pietra ha un colore diverso: azzurro, verde, rosa.\nLe mette in una conchiglia vicino alla riva.\nCosì tutti i bambini possono ammirarle.\nIl tesoro più bello si condivide sempre.',
+                    question: 'Qual è il tesoro del fiume?',
+                    options: [
+                        'Pietre lisce e colorate da condividere',
+                        'Una nave pirata piena di spine',
+                        'Un baule chiuso con il lucchetto'
+                    ],
+                    correctIndex: 0
+                },
+                {
+                    id: 'mostro-goloso',
+                    emoji: '🫐',
+                    title: 'Il Mostro Goloso',
+                    text: 'Dietro la cascata vive un mostro verde e buffo.\nHa tre occhi tondi e una pancia che brontola.\nIl suo cibo preferito sono i mirtilli blu.\nQuando mangia troppi limoni gli viene il singhiozzo.\n“Iic! Iic!” fa saltando su un piede solo.\nPer farlo passare basta un abbraccio grande.\nPoi torna a ridere e a fare bolle di sapone.',
+                    question: 'Cosa fa venire il singhiozzo al Mostro Goloso?',
+                    options: [
+                        'Mangiare troppi limoni',
+                        'Dormire su un cuscino morbido',
+                        'Guardare le nuvole in cielo'
+                    ],
+                    correctIndex: 0
+                },
+                {
+                    id: 'drago-raffreddato',
+                    emoji: '🐲',
+                    title: 'Il Piccolo Drago Raffreddato',
+                    text: 'In una grotta calda vive un piccolo drago viola.\nOggi ha il naso rosso e una sciarpa a righe.\nNon riesce a sputare fuoco, ma solo coriandoli.\n“Etciù!” fa, e la grotta si riempie di stelle di carta.\nLa volpe gli porta una tazza di tisana tiepida.\nIl drago si copre bene e fa un bel pisolino.\nDomani tornerà forte e allegro come prima.',
+                    question: 'Cosa esce quando il piccolo drago starnutisce?',
+                    options: [
+                        'Coriandoli e stelle di carta',
+                        'Massi pesantissimi',
+                        'Acqua gelata del mare'
+                    ],
+                    correctIndex: 0
+                },
+                {
+                    id: 'nuvola-zucchero',
+                    emoji: '☁️',
+                    title: 'La Nuvola di Zucchero',
+                    text: 'In alto nel cielo galleggia una nuvola rosa.\nProfuma di vaniglia e sembra morbida come panna.\nUna volpina stanca ci sale sopra per riposare.\nLa nuvola la culla piano tra i raggi del sole.\nPoi la accompagna dolcemente fino alla sua tana.\nLascia un pezzetto dolce sul davanzale.\nCosì la notte è piena di sogni felici.',
+                    question: 'Come aiuta la volpina la Nuvola di Zucchero?',
+                    options: [
+                        'La culla e la accompagna dolcemente a casa',
+                        'La soffia via lontano dal bosco',
+                        'Le nasconde le scarpe'
+                    ],
+                    correctIndex: 0
+                }
+            ];
+
+            var SHOP_ITEMS = [
+                { id: 'hat', name: 'Cappellino', emoji: '🧢', price: 20, desc: 'Cappellino sportivo verde e giallo' },
+                { id: 'glasses', name: 'Occhiali da sole', emoji: '🕶️', price: 30, desc: 'Occhiali neri con lenti lucide' },
+                { id: 'jacket', name: 'Giacchetta rossa', emoji: '🧥', price: 50, desc: 'Giubbotto rosso acceso con cerniera' }
+            ];
+
+            // =========================================================
+            // 2. RIFERIMENTI DOM
+            // =========================================================
+            var canvas = document.getElementById('gameCanvas');
+            var ctx = canvas.getContext('2d');
+
+            var startModal = document.getElementById('startModal');
+            var characterModal = document.getElementById('characterModal');
+            var storyModal = document.getElementById('storyModal');
+            var shopModal = document.getElementById('shopModal');
+            var gameOverModal = document.getElementById('gameOverModal');
+            var victoryModal = document.getElementById('victoryModal');
+
+            var hudCharBadge = document.getElementById('hudCharBadge');
+            var hudDoors = document.getElementById('hudDoors');
+            var hudLives = document.getElementById('hudLives');
+            var hudShopsBadge = document.getElementById('hudShopsBadge');
+            var hudCoins = document.getElementById('hudCoins');
+
+            var toastBanner = document.getElementById('toastBanner');
+            var enterPipeBtn = document.getElementById('enterPipeBtn');
+
+            var storyTitleEl = document.getElementById('storyTitle');
+            var storyTextEl = document.getElementById('storyText');
+            var storyQuestionEl = document.getElementById('storyQuestion');
+            var storyOptionsEl = document.getElementById('storyOptions');
+            var storyFeedbackEl = document.getElementById('storyFeedback');
+            var listenBtn = document.getElementById('listenBtn');
+            var stopSpeechBtn = document.getElementById('stopSpeechBtn');
+
+            var shopTitleEl = document.getElementById('shopTitle');
+            var shopSubtitleEl = document.getElementById('shopSubtitle');
+            var shopCoinsBadge = document.getElementById('shopCoinsBadge');
+            var shopPreviewCanvas = document.getElementById('shopPreviewCanvas');
+            var shopPreviewCtx = shopPreviewCanvas ? shopPreviewCanvas.getContext('2d') : null;
+            var shopPreviewName = document.getElementById('shopPreviewName');
+            var shopItemsList = document.getElementById('shopItemsList');
+            var victoryStats = document.getElementById('victoryStats');
+
+            // =========================================================
+            // 3. STATO DI GIOCO
+            // =========================================================
+            var WORLD_WIDTH = 7400;
+            var GROUND_Y = 420;
+            var GRAVITY = 0.68;
+            var MAX_LIVES = 3;
+
+            var gameState = 'START'; // START | SELECT | PLAYING | READING | SHOP | GAMEOVER | VICTORY
+            var selectedCharacter = 'mia';
+            var lives = MAX_LIVES;
+            var doorsOpened = 0;
+            var coinsCollected = 0;
+            var activeDoor = null;
+            var activeShopPipe = null;
+            var answerLocked = false;
+            var nearShopPipe = null;
+            var cameraX = 0;
+            var viewW = 800;
+            var viewH = 500;
+            var scaleY = 1;
+            var toastTimer = null;
+
+            var inventory = {
+                hat: { owned: false, equipped: false },
+                glasses: { owned: false, equipped: false },
+                jacket: { owned: false, equipped: false }
+            };
+
+            var player = {
+                x: 80,
+                y: GROUND_Y - 56,
+                w: 44,
+                h: 56,
+                vx: 0,
+                vy: 0,
+                speed: 5.5,
+                jumpForce: -14.2,
+                onGround: false,
+                facing: 1,
+                invulnTimer: 0
+            };
+
+            var safePoint = { x: 80, y: GROUND_Y - 56 };
+            var keys = { left: false, right: false };
+
+            var doors = [];
+            var shopPipes = [];
+            var bouncyClouds = [];
+            var spikes = [];
+            var coins = [];
+            var particles = [];
+            var flag = { x: 7120, y: GROUND_Y - 120, w: 60, h: 120 };
+
+            // =========================================================
+            // 4. AUDIO E SINTESI VOCALE (PROTETTI DA try/catch)
+            // =========================================================
+            var audioCtx = null;
+
+            function initAudio() {
+                try {
+                    if (!audioCtx) {
+                        var AC = window.AudioContext || window.webkitAudioContext;
+                        if (AC) audioCtx = new AC();
+                    }
+                    if (audioCtx && audioCtx.state === 'suspended') {
+                        audioCtx.resume().catch(function () {});
+                    }
+                } catch (e) {}
+            }
+
+            function playTone(freq, duration, type, volume) {
+                try {
+                    if (!audioCtx) return;
+                    var osc = audioCtx.createOscillator();
+                    var gain = audioCtx.createGain();
+                    osc.type = type || 'sine';
+                    osc.frequency.value = freq;
+                    gain.gain.value = volume || 0.08;
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + (duration || 0.12));
+                } catch (e) {}
+            }
+
+            function playJumpSound() {
+                playTone(440, 0.1, 'triangle', 0.09);
+                setTimeout(function () { playTone(660, 0.12, 'triangle', 0.08); }, 60);
+            }
+
+            function playCoinSound() {
+                playTone(880, 0.08, 'sine', 0.08);
+                setTimeout(function () { playTone(1174, 0.12, 'sine', 0.08); }, 60);
+            }
+
+            function playSuccessSound() {
+                playTone(523.25, 0.12, 'triangle', 0.1);
+                setTimeout(function () { playTone(659.25, 0.12, 'triangle', 0.1); }, 110);
+                setTimeout(function () { playTone(783.99, 0.22, 'triangle', 0.12); }, 220);
+            }
+
+            function playTryAgainSound() {
+                playTone(300, 0.14, 'sine', 0.08);
+                setTimeout(function () { playTone(230, 0.18, 'sine', 0.08); }, 120);
+            }
+
+            function stopSpeechSafely() {
+                try {
+                    if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis) {
+                        window.speechSynthesis.cancel();
+                    }
+                } catch (e) {}
+                if (listenBtn) listenBtn.classList.remove('hidden');
+                if (stopSpeechBtn) stopSpeechBtn.classList.add('hidden');
+            }
+
+            function speakStorySafely() {
+                try {
+                    if (!activeDoor || !activeDoor.story) return;
+                    stopSpeechSafely();
+                    if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis) {
+                        var fullText = activeDoor.story.title + '. ' + activeDoor.story.text + ' ' + activeDoor.story.question;
+                        var utter = new SpeechSynthesisUtterance(fullText);
+                        utter.lang = 'it-IT';
+                        utter.rate = 0.88;
+                        utter.pitch = 1.05;
+                        utter.onend = stopSpeechSafely;
+                        utter.onerror = stopSpeechSafely;
+                        if (listenBtn) listenBtn.classList.add('hidden');
+                        if (stopSpeechBtn) stopSpeechBtn.classList.remove('hidden');
+                        window.speechSynthesis.speak(utter);
+                    }
+                } catch (e) {
+                    stopSpeechSafely();
+                }
+            }
+
+            // =========================================================
+            // 5. UTILITY UI E COSTRUZIONE LIVELLO
+            // =========================================================
+            function showModal(el) {
+                if (!el) return;
+                el.classList.remove('hidden');
+                el.style.display = 'flex';
+            }
+
+            function hideModal(el) {
+                if (!el) return;
+                el.classList.add('hidden');
+                el.style.display = 'none';
+            }
+
+            function showToast(msg) {
+                if (!toastBanner) return;
+                toastBanner.textContent = msg;
+                toastBanner.classList.add('show');
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(function () {
+                    toastBanner.classList.remove('show');
+                }, 2400);
+            }
+
+            function getVisitedShopsCount() {
+                return shopPipes.filter(function (p) { return p.visited; }).length;
+            }
+
+            function updateHUD() {
+                if (hudCharBadge) {
+                    hudCharBadge.textContent = selectedCharacter === 'mia' ? '🎀 Mia' : '🧢 Leo';
+                }
+                if (hudDoors) {
+                    hudDoors.textContent = '🚪 ' + doorsOpened + ' / ' + STORIES.length;
+                }
+                if (hudCoins) {
+                    hudCoins.textContent = '🪙 ' + coinsCollected;
+                }
+                if (hudShopsBadge) {
+                    hudShopsBadge.textContent = '🏪 ' + getVisitedShopsCount() + ' / ' + shopPipes.length;
+                }
+                if (hudLives) {
+                    var hearts = '';
+                    for (var i = 0; i < MAX_LIVES; i++) {
+                        hearts += i < lives ? '❤️' : '🖤';
+                    }
+                    hudLives.textContent = hearts;
+                }
+            }
+
+            function rectsOverlap(a, b) {
+                return a.x < b.x + b.w &&
+                       a.x + a.w > b.x &&
+                       a.y < b.y + b.h &&
+                       a.y + a.h > b.y;
+            }
+
+            function spawnParticles(x, y, count, colors) {
+                for (var i = 0; i < count; i++) {
+                    particles.push({
+                        x: x,
+                        y: y,
+                        vx: (Math.random() - 0.5) * 9,
+                        vy: -Math.random() * 8 - 2,
+                        size: 5 + Math.random() * 6,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        life: 45 + Math.floor(Math.random() * 35)
+                    });
+                }
+            }
+
+            function buildLevel() {
+                doorsOpened = 0;
+                coinsCollected = 0;
+                lives = MAX_LIVES;
+                cameraX = 0;
+                particles = [];
+                nearShopPipe = null;
+                activeShopPipe = null;
+                if (enterPipeBtn) enterPipeBtn.classList.add('hidden');
+
+                player.x = 80;
+                player.y = GROUND_Y - player.h;
+                player.vx = 0;
+                player.vy = 0;
+                player.onGround = false;
+                player.facing = 1;
+                player.invulnTimer = 0;
+                safePoint = { x: 80, y: GROUND_Y - player.h };
+
+                // 6 Porte Magiche ben distanziate (zona libera prima e dopo)
+                var doorPositions = [880, 1740, 3020, 4050, 5820, 6660];
+                doors = STORIES.map(function (story, idx) {
+                    return {
+                        x: doorPositions[idx],
+                        y: GROUND_Y - 96,
+                        w: 64,
+                        h: 96,
+                        story: story,
+                        opened: false
+                    };
+                });
+
+                // 2 Tubi Verdi (Negozio 1 tra Porta 2 e 3; Negozio 2 tra Porta 4 e 5)
+                shopPipes = [
+                    {
+                        id: 'shop-1',
+                        number: 1,
+                        label: 'NEGOZIO 1',
+                        title: 'Negozio 1 - Borgo del Bosco',
+                        x: 2350,
+                        y: GROUND_Y - 86,
+                        w: 88,
+                        h: 86,
+                        visited: false
+                    },
+                    {
+                        id: 'shop-2',
+                        number: 2,
+                        label: 'NEGOZIO 2',
+                        title: 'Negozio 2 - Piazza delle Nuvole',
+                        x: 5150,
+                        y: GROUND_Y - 86,
+                        w: 88,
+                        h: 86,
+                        visited: false
+                    }
+                ];
+
+                // Nuvole rimbalzanti lontane dalle porte e dai tubi
+                bouncyClouds = [
+                    { x: 320, y: GROUND_Y - 36, w: 92, h: 34, bounce: -15.6, squash: 0 },
+                    { x: 1260, y: GROUND_Y - 36, w: 92, h: 34, bounce: -15.6, squash: 0 },
+                    { x: 2040, y: GROUND_Y - 36, w: 92, h: 34, bounce: -15.6, squash: 0 },
+                    { x: 2700, y: GROUND_Y - 36, w: 92, h: 34, bounce: -15.6, squash: 0 },
+                    { x: 3560, y: GROUND_Y - 36, w: 92, h: 34, bounce: -15.6, squash: 0 },
+                    { x: 4620, y: GROUND_Y - 36, w: 92, h: 34, bounce: -15.6, squash: 0 },
+                    { x: 5480, y: GROUND_Y - 36, w: 92, h: 34, bounce: -15.6, squash: 0 },
+                    { x: 6260, y: GROUND_Y - 36, w: 92, h: 34, bounce: -15.6, squash: 0 }
+                ];
+
+                // Spuntoni rossi/grigi lontani da porte e tubi
+                spikes = [
+                    { x: 560, y: GROUND_Y - 26, w: 58, h: 26 },
+                    { x: 1480, y: GROUND_Y - 26, w: 62, h: 26 },
+                    { x: 3340, y: GROUND_Y - 26, w: 62, h: 26 },
+                    { x: 4400, y: GROUND_Y - 26, w: 62, h: 26 },
+                    { x: 6080, y: GROUND_Y - 26, w: 62, h: 26 }
+                ];
+
+                // Monete lungo il percorso
+                coins = [];
+                for (var i = 0; i < 34; i++) {
+                    coins.push({
+                        x: 200 + i * 202,
+                        y: GROUND_Y - (i % 2 === 0 ? 135 : 54),
+                        r: 13,
+                        collected: false
+                    });
+                }
+
+                flag = { x: 7120, y: GROUND_Y - 120, w: 60, h: 120 };
+                updateHUD();
+            }
+
+            // =========================================================
+            // 6. DISEGNO PERSONAGGIO (MIA / LEO + ACCESSORI NEGOZIO)
+            // =========================================================
+            function drawCharacterGraphic(targetCtx, px, py, pw, ph, facing, charId, inv) {
+                targetCtx.save();
+
+                if (charId === 'mia') {
+                    targetCtx.fillStyle = '#6d28d9';
+                    targetCtx.beginPath();
+                    targetCtx.arc(facing === 1 ? px + 8 : px + pw - 8, py + 18, 7, 0, Math.PI * 2);
+                    targetCtx.fill();
+                    targetCtx.fillStyle = '#a855f7';
+                    targetCtx.beginPath();
+                    targetCtx.moveTo(px + 10, py + 28);
+                    targetCtx.lineTo(px + 34, py + 28);
+                    targetCtx.lineTo(px + 40, py + 50);
+                    targetCtx.lineTo(px + 4, py + 50);
+                    targetCtx.closePath();
+                    targetCtx.fill();
+                    targetCtx.fillStyle = '#f472b6';
+                    targetCtx.fillRect(px + 7, py + 39, 30, 6);
+                } else {
+                    targetCtx.fillStyle = '#2563eb';
+                    targetCtx.fillRect(px + 8, py + 26, 28, 22);
+                    targetCtx.fillStyle = '#fb923c';
+                    targetCtx.fillRect(px + 8, py + 36, 28, 8);
+                }
+
+                // Giacchetta rossa (dal Negozio Magico)
+                if (inv && inv.jacket && inv.jacket.equipped) {
+                    targetCtx.fillStyle = '#ef4444';
+                    targetCtx.fillRect(px + 6, py + 26, 32, 23);
+                    targetCtx.strokeStyle = '#991b1b';
+                    targetCtx.lineWidth = 2;
+                    targetCtx.strokeRect(px + 6, py + 26, 32, 23);
+                    targetCtx.strokeStyle = '#fef08a';
+                    targetCtx.lineWidth = 2.2;
+                    targetCtx.beginPath();
+                    targetCtx.moveTo(px + pw / 2, py + 26);
+                    targetCtx.lineTo(px + pw / 2, py + 49);
+                    targetCtx.stroke();
+                }
+
+                // Testa
+                targetCtx.fillStyle = '#fde68a';
+                targetCtx.beginPath();
+                targetCtx.arc(px + pw / 2, py + 17, 14, 0, Math.PI * 2);
+                targetCtx.fill();
+
+                if (inv && inv.hat && inv.hat.equipped) {
+                    targetCtx.fillStyle = '#10b981';
+                    targetCtx.beginPath();
+                    targetCtx.arc(px + pw / 2, py + 11, 14, Math.PI, 0);
+                    targetCtx.fill();
+                    targetCtx.fillStyle = '#facc15';
+                    targetCtx.fillRect(px + 5, py + 9, 36, 4);
+                } else if (charId === 'mia') {
+                    targetCtx.fillStyle = '#ec4899';
+                    targetCtx.beginPath();
+                    targetCtx.arc(px + pw / 2, py + 4, 5, 0, Math.PI * 2);
+                    targetCtx.fill();
+                } else {
+                    targetCtx.fillStyle = '#1d4ed8';
+                    targetCtx.fillRect(px + 6, py + 2, 32, 9);
+                    targetCtx.fillStyle = '#10b981';
+                    targetCtx.fillRect(px + 6, py + 10, 36, 4);
+                }
+
+                var eyeOffset = facing === 1 ? 4 : -4;
+                if (inv && inv.glasses && inv.glasses.equipped) {
+                    targetCtx.fillStyle = '#111827';
+                    targetCtx.fillRect(px + pw / 2 - 11 + eyeOffset * 0.5, py + 13, 10, 7);
+                    targetCtx.fillRect(px + pw / 2 + 1 + eyeOffset * 0.5, py + 13, 10, 7);
+                    targetCtx.fillRect(px + pw / 2 - 1 + eyeOffset * 0.5, py + 15, 2, 2);
+                    targetCtx.fillStyle = 'rgba(255,255,255,0.65)';
+                    targetCtx.fillRect(px + pw / 2 - 9 + eyeOffset * 0.5, py + 14, 3, 2);
+                    targetCtx.fillRect(px + pw / 2 + 3 + eyeOffset * 0.5, py + 14, 3, 2);
+                } else {
+                    targetCtx.fillStyle = '#111827';
+                    targetCtx.beginPath();
+                    targetCtx.arc(px + pw / 2 - 4 + eyeOffset, py + 17, 2.2, 0, Math.PI * 2);
+                    targetCtx.arc(px + pw / 2 + 5 + eyeOffset, py + 17, 2.2, 0, Math.PI * 2);
+                    targetCtx.fill();
+                }
+
+                targetCtx.fillStyle = '#374151';
+                targetCtx.fillRect(px + 12, py + 48, 7, 8);
+                targetCtx.fillRect(px + 25, py + 48, 7, 8);
+
+                targetCtx.restore();
+            }
+
+            function drawCharPreviews() {
+                var miaC = document.getElementById('previewMiaCanvas');
+                if (miaC) {
+                    var mc = miaC.getContext('2d');
+                    mc.clearRect(0, 0, miaC.width, miaC.height);
+                    mc.save();
+                    mc.translate(20, 12);
+                    mc.scale(1.6, 1.6);
+                    drawCharacterGraphic(mc, 0, 0, 44, 56, 1, 'mia', null);
+                    mc.restore();
+                }
+                var leoC = document.getElementById('previewLeoCanvas');
+                if (leoC) {
+                    var lc = leoC.getContext('2d');
+                    lc.clearRect(0, 0, leoC.width, leoC.height);
+                    lc.save();
+                    lc.translate(20, 12);
+                    lc.scale(1.6, 1.6);
+                    drawCharacterGraphic(lc, 0, 0, 44, 56, 1, 'leo', null);
+                    lc.restore();
+                }
+            }
+
+            // =========================================================
+            // 7. GESTIONE SCHERMATE (ESPOSTE SU window)
+            // =========================================================
+            function openCharacterSelect() {
+                initAudio();
+                hideModal(startModal);
+                hideModal(storyModal);
+                hideModal(shopModal);
+                hideModal(gameOverModal);
+                hideModal(victoryModal);
+                drawCharPreviews();
+                showModal(characterModal);
+                gameState = 'SELECT';
+                playTone(523, 0.1, 'triangle', 0.08);
+            }
+
+            function startGameWithChar(charId) {
+                initAudio();
+                selectedCharacter = charId === 'leo' ? 'leo' : 'mia';
+                hideModal(characterModal);
+                gameState = 'PLAYING';
+                keys.left = false;
+                keys.right = false;
+                updateHUD();
+                resizeCanvas();
+                playSuccessSound();
+                showToast(selectedCharacter === 'mia' ? '🎀 Via con Mia!' : '🧢 Via con Leo!');
+            }
+
+            function restartGame() {
+                initAudio();
+                stopSpeechSafely();
+                hideModal(victoryModal);
+                hideModal(gameOverModal);
+                hideModal(storyModal);
+                hideModal(shopModal);
+                keys.left = false;
+                keys.right = false;
+                inventory = {
+                    hat: { owned: false, equipped: false },
+                    glasses: { owned: false, equipped: false },
+                    jacket: { owned: false, equipped: false }
+                };
+                buildLevel();
+                drawCharPreviews();
+                showModal(characterModal);
+                gameState = 'SELECT';
+            }
+
+            function retryLevel() {
+                initAudio();
+                stopSpeechSafely();
+                hideModal(gameOverModal);
+                hideModal(victoryModal);
+                hideModal(storyModal);
+                hideModal(shopModal);
+                keys.left = false;
+                keys.right = false;
+                buildLevel();
+                gameState = 'PLAYING';
+                resizeCanvas();
+                showToast('💛 Riparti con 3 cuori pieni!');
+            }
+
+            // =========================================================
+            // 8. MODALE STORIA (CHIUSURA PULITA E +10 MONETE)
+            // =========================================================
+            function openStoryModal(door) {
+                activeDoor = door;
+                answerLocked = false;
+                gameState = 'READING';
+                keys.left = false;
+                keys.right = false;
+                stopSpeechSafely();
+
+                storyTitleEl.textContent = door.story.emoji + ' ' + door.story.title;
+                storyTextEl.textContent = door.story.text;
+                storyQuestionEl.textContent = door.story.question;
+                storyFeedbackEl.classList.add('hidden');
+                storyFeedbackEl.innerHTML = '';
+                storyOptionsEl.innerHTML = '';
+
+                door.story.options.forEach(function (optText, idx) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'game-btn w-full text-left p-4 rounded-2xl bg-[#fdf8ee] hover:bg-[#e0f2fe] border-2 border-[#decfa9] font-bold text-base sm:text-lg dyslexia-text';
+                    btn.textContent = optText;
+                    btn.onclick = function () {
+                        handleStoryAnswer(idx, btn);
+                    };
+                    storyOptionsEl.appendChild(btn);
+                });
+
+                showModal(storyModal);
+            }
+
+            function closeStoryModalAndContinue() {
+                stopSpeechSafely();
+                hideModal(storyModal);
+                if (activeDoor) {
+                    player.x = activeDoor.x + activeDoor.w + 18;
+                    player.y = GROUND_Y - player.h;
+                    safePoint = { x: player.x, y: player.y };
+                    activeDoor = null;
+                }
+                keys.left = false;
+                keys.right = false;
+                gameState = 'PLAYING';
+                updateHUD();
+            }
+
+            function handleStoryAnswer(selectedIndex, btnEl) {
+                if (!activeDoor || answerLocked) return;
+                initAudio();
+
+                if (selectedIndex === activeDoor.story.correctIndex) {
+                    answerLocked = true;
+                    stopSpeechSafely();
+                    activeDoor.opened = true;
+                    doorsOpened++;
+                    coinsCollected += 10;
+                    updateHUD();
+                    playSuccessSound();
+
+                    if (btnEl) {
+                        btnEl.style.backgroundColor = '#bbf7d0';
+                        btnEl.style.borderColor = '#16a34a';
+                    }
+
+                    storyFeedbackEl.classList.remove('hidden');
+                    storyFeedbackEl.innerHTML =
+                        '<div class="p-4 rounded-2xl bg-[#dcfce7] border-2 border-[#22c55e] text-center mb-3">' +
+                            '<div class="text-xl font-extrabold text-[#15803d]">🎉 Bravo! Risposta giusta!</div>' +
+                            '<div class="mt-1 inline-block px-3 py-1 rounded-full bg-[#fef08a] text-[#854d0e] font-extrabold">+10 monete!</div>' +
+                        '</div>' +
+                        '<button type="button" onclick="window.closeStoryModalAndContinue()" class="game-btn w-full py-3.5 px-6 rounded-2xl bg-[#22c55e] hover:bg-[#16a34a] text-white font-extrabold text-xl border-b-4 border-[#15803d]">' +
+                            'Continua a giocare!' +
+                        '</button>';
+                } else {
+                    playTryAgainSound();
+                    if (btnEl) {
+                        btnEl.style.backgroundColor = '#fef3c7';
+                        btnEl.style.borderColor = '#f59e0b';
+                    }
+                    storyFeedbackEl.classList.remove('hidden');
+                    storyFeedbackEl.innerHTML =
+                        '<div class="p-3 rounded-2xl bg-[#fef3c7] border-2 border-[#f59e0b] text-center font-bold text-[#92400e]">' +
+                            'Riprova con calma, puoi rileggere o riascoltare la storia! 💛' +
+                        '</div>';
+                }
+            }
+
+            // =========================================================
+            // 9. NEGOZIO MAGICO CONDIVISO (2 TUBI VERDI)
+            // =========================================================
+            function renderShopPreview() {
+                if (!shopPreviewCtx || !shopPreviewCanvas) return;
+                shopPreviewCtx.clearRect(0, 0, shopPreviewCanvas.width, shopPreviewCanvas.height);
+                shopPreviewCtx.save();
+                shopPreviewCtx.translate(22, 16);
+                shopPreviewCtx.scale(1.65, 1.65);
+                drawCharacterGraphic(shopPreviewCtx, 0, 0, 44, 56, 1, selectedCharacter, inventory);
+                shopPreviewCtx.restore();
+                if (shopPreviewName) {
+                    shopPreviewName.textContent = selectedCharacter === 'mia' ? '🎀 Mia' : '🧢 Leo';
+                }
+            }
+
+            function renderShopItems() {
+                if (!shopItemsList) return;
+                if (shopTitleEl) {
+                    shopTitleEl.textContent = '🟩 ' + (activeShopPipe ? activeShopPipe.title : 'Negozio Magico');
+                }
+                if (shopSubtitleEl) {
+                    shopSubtitleEl.textContent = 'Gli accessori comprati restano tuoi in entrambi i negozi e sul personaggio!';
+                }
+                if (shopCoinsBadge) {
+                    shopCoinsBadge.textContent = '🪙 ' + coinsCollected + ' monete';
+                }
+                shopItemsList.innerHTML = '';
+
+                SHOP_ITEMS.forEach(function (item) {
+                    var state = inventory[item.id];
+                    var row = document.createElement('div');
+                    row.className = 'flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#fdf8ee] border-2 border-[#e2d4b7]';
+
+                    var info = document.createElement('div');
+                    info.className = 'flex items-center gap-3';
+                    info.innerHTML =
+                        '<span class="text-3xl">' + item.emoji + '</span>' +
+                        '<div>' +
+                            '<div class="font-extrabold text-lg text-[#1e3a8a]">' + item.name + '</div>' +
+                            '<div class="text-sm text-[#4b5563]">' + item.desc + '</div>' +
+                        '</div>';
+
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+
+                    if (!state.owned) {
+                        var missing = Math.max(0, item.price - coinsCollected);
+                        if (coinsCollected >= item.price) {
+                            btn.className = 'game-btn px-4 py-2.5 rounded-xl bg-[#f59e0b] hover:bg-[#d97706] text-white font-bold text-sm sm:text-base border-b-4 border-[#b45309]';
+                            btn.textContent = 'Compra (' + item.price + ' monete)';
+                            btn.onclick = function () { buyShopItem(item.id); };
+                        } else {
+                            btn.className = 'px-4 py-2.5 rounded-xl bg-[#e5e7eb] text-[#6b7280] font-bold text-sm sm:text-base cursor-not-allowed';
+                            btn.disabled = true;
+                            btn.textContent = 'Mancano ' + missing + ' monete';
+                        }
+                    } else if (state.equipped) {
+                        btn.className = 'game-btn px-4 py-2.5 rounded-xl bg-[#ef4444] hover:bg-[#dc2626] text-white font-bold text-sm sm:text-base border-b-4 border-[#b91c1c]';
+                        btn.textContent = 'Togli';
+                        btn.onclick = function () { toggleShopItem(item.id); };
+                    } else {
+                        btn.className = 'game-btn px-4 py-2.5 rounded-xl bg-[#3b82f6] hover:bg-[#2563eb] text-white font-bold text-sm sm:text-base border-b-4 border-[#1d4ed8]';
+                        btn.textContent = 'Indossa';
+                        btn.onclick = function () { toggleShopItem(item.id); };
+                    }
+
+                    row.appendChild(info);
+                    row.appendChild(btn);
+                    shopItemsList.appendChild(row);
+                });
+
+                renderShopPreview();
+            }
+
+            function buyShopItem(itemId) {
+                var item = SHOP_ITEMS.find(function (it) { return it.id === itemId; });
+                if (!item || inventory[itemId].owned || coinsCollected < item.price) return;
+                initAudio();
+                coinsCollected -= item.price;
+                inventory[itemId].owned = true;
+                inventory[itemId].equipped = true;
+                playSuccessSound();
+                updateHUD();
+                renderShopItems();
+            }
+
+            function toggleShopItem(itemId) {
+                if (!inventory[itemId] || !inventory[itemId].owned) return;
+                initAudio();
+                inventory[itemId].equipped = !inventory[itemId].equipped;
+                playTone(inventory[itemId].equipped ? 660 : 440, 0.08, 'triangle', 0.08);
+                renderShopItems();
+            }
+
+            function openShopModal() {
+                if (gameState !== 'PLAYING') return;
+                var pipeToOpen = nearShopPipe || shopPipes[0];
+                if (!pipeToOpen) return;
+                initAudio();
+                stopSpeechSafely();
+                activeShopPipe = pipeToOpen;
+                activeShopPipe.visited = true;
+                gameState = 'SHOP';
+                keys.left = false;
+                keys.right = false;
+                if (enterPipeBtn) enterPipeBtn.classList.add('hidden');
+                updateHUD();
+                renderShopItems();
+                showModal(shopModal);
+            }
+
+            function closeShopModal() {
+                hideModal(shopModal);
+                var exitPipe = activeShopPipe || shopPipes[0];
+                if (exitPipe) {
+                    player.x = exitPipe.x + exitPipe.w + 20;
+                    player.y = GROUND_Y - player.h;
+                    player.vx = 0;
+                    player.vy = 0;
+                    safePoint = { x: player.x, y: player.y };
+                }
+                activeShopPipe = null;
+                keys.left = false;
+                keys.right = false;
+                gameState = 'PLAYING';
+                updateHUD();
+                showToast('✨ Bentornato nel livello!');
+            }
+
+            window.openCharacterSelect = openCharacterSelect;
+            window.startGameWithChar = startGameWithChar;
+            window.restartGame = restartGame;
+            window.retryLevel = retryLevel;
+            window.openShopModal = openShopModal;
+            window.closeShopModal = closeShopModal;
+            window.closeStoryModalAndContinue = closeStoryModalAndContinue;
+            window.speakStorySafely = speakStorySafely;
+            window.stopSpeechSafely = stopSpeechSafely;
+
+            // =========================================================
+            // 10. CONTROLLI TASTIERA E TOUCH
+            // =========================================================
+            function triggerJump() {
+                if (gameState !== 'PLAYING') return;
+                if (player.onGround) {
+                    player.vy = player.jumpForce;
+                    player.onGround = false;
+                    initAudio();
+                    playJumpSound();
+                }
+            }
+
+            window.addEventListener('keydown', function (e) {
+                if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+                if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+                if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                    e.preventDefault();
+                    triggerJump();
+                }
+                if ((e.code === 'ArrowDown' || e.code === 'KeyS') && nearShopPipe && gameState === 'PLAYING') {
+                    e.preventDefault();
+                    openShopModal();
+                }
+            });
+
+            window.addEventListener('keyup', function (e) {
+                if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+                if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+            });
+
+            canvas.addEventListener('pointerdown', function (e) {
+                if (gameState !== 'PLAYING') return;
+                var rect = canvas.getBoundingClientRect();
+                var worldX = (e.clientX - rect.left) / (scaleY || 1) + cameraX;
+                var worldY = (e.clientY - rect.top) / (scaleY || 1);
+                for (var i = 0; i < shopPipes.length; i++) {
+                    var p = shopPipes[i];
+                    if (worldX >= p.x - 16 && worldX <= p.x + p.w + 16 &&
+                        worldY >= p.y - 48 && worldY <= p.y + p.h + 10) {
+                        nearShopPipe = p;
+                        openShopModal();
+                        return;
+                    }
+                }
+            });
+
+            function bindTouch(id, prop, action) {
+                var el = document.getElementById(id);
+                if (!el) return;
+                el.addEventListener('pointerdown', function (e) {
+                    e.preventDefault();
+                    initAudio();
+                    if (prop) keys[prop] = true;
+                    el.classList.add('pressed');
+                    if (action) action();
+                });
+                var stop = function (e) {
+                    e.preventDefault();
+                    if (prop) keys[prop] = false;
+                    el.classList.remove('pressed');
+                };
+                el.addEventListener('pointerup', stop);
+                el.addEventListener('pointercancel', stop);
+                el.addEventListener('pointerleave', stop);
+            }
+
+            bindTouch('btnLeft', 'left', null);
+            bindTouch('btnRight', 'right', null);
+            bindTouch('btnJump', null, triggerJump);
+
+            // =========================================================
+            // 11. LOOP DI GIOCO, FISICA, TELECAMERA FLUIDA E DISEGNO
+            // =========================================================
+            function resizeCanvas() {
+                var parent = canvas.parentElement;
+                if (!parent) return;
+                var rect = parent.getBoundingClientRect();
+                var dpr = Math.min(window.devicePixelRatio || 1, 2);
+                viewW = Math.max(320, rect.width);
+                viewH = Math.max(260, rect.height);
+                canvas.width = Math.round(viewW * dpr);
+                canvas.height = Math.round(viewH * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                scaleY = viewH / 520;
+            }
+
+            window.addEventListener('resize', resizeCanvas);
+
+            function update() {
+                for (var i = particles.length - 1; i >= 0; i--) {
+                    var pt = particles[i];
+                    pt.x += pt.vx;
+                    pt.y += pt.vy;
+                    pt.vy += 0.16;
+                    pt.life--;
+                    if (pt.life <= 0) particles.splice(i, 1);
+                }
+
+                if (gameState !== 'PLAYING') return;
+
+                if (player.invulnTimer > 0) player.invulnTimer--;
+
+                player.vx = 0;
+                if (keys.left) { player.vx = -player.speed; player.facing = -1; }
+                if (keys.right) { player.vx = player.speed; player.facing = 1; }
+
+                player.x += player.vx;
+                player.x = Math.max(10, Math.min(WORLD_WIDTH - player.w - 10, player.x));
+
+                player.vy += GRAVITY;
+                player.y += player.vy;
+                player.onGround = false;
+
+                if (player.y + player.h >= GROUND_Y) {
+                    player.y = GROUND_Y - player.h;
+                    player.vy = 0;
+                    player.onGround = true;
+                }
+
+                // Nuvole rimbalzanti
+                for (var ci = 0; ci < bouncyClouds.length; ci++) {
+                    var c = bouncyClouds[ci];
+                    if (c.squash > 0) c.squash = Math.max(0, c.squash - 0.08);
+                    if (rectsOverlap(player, c) && player.vy >= -2) {
+                        player.y = c.y - player.h;
+                        player.vy = c.bounce;
+                        player.onGround = false;
+                        c.squash = 1;
+                        initAudio();
+                        playTone(360, 0.09, 'sine', 0.1);
+                        spawnParticles(c.x + c.w / 2, c.y, 10, ['#ffffff', '#e0f2fe', '#fde68a']);
+                    }
+                }
+
+                // Spuntoni rossi/grigi
+                if (player.invulnTimer === 0) {
+                    for (var si = 0; si < spikes.length; si++) {
+                        var s = spikes[si];
+                        var spikeBox = { x: s.x + 8, y: s.y + 8, w: s.w - 16, h: s.h - 8 };
+                        if (rectsOverlap(player, spikeBox)) {
+                            lives = Math.max(0, lives - 1);
+                            updateHUD();
+                            player.invulnTimer = 85;
+                            player.x = safePoint.x;
+                            player.y = safePoint.y - 16;
+                            player.vx = 0;
+                            player.vy = -7;
+                            playTryAgainSound();
+
+                            if (lives <= 0) {
+                                gameState = 'GAMEOVER';
+                                keys.left = false;
+                                keys.right = false;
+                                showModal(gameOverModal);
+                            } else {
+                                showToast('💔 Hai perso 1 vita! Te ne restano ' + lives + '.');
+                            }
+                            return;
+                        }
+                    }
+                }
+
+                // Raccolta monete
+                for (var mi = 0; mi < coins.length; mi++) {
+                    var coin = coins[mi];
+                    if (!coin.collected) {
+                        var dx = (player.x + player.w / 2) - coin.x;
+                        var dy = (player.y + player.h / 2) - coin.y;
+                        if (dx * dx + dy * dy < (coin.r + 24) * (coin.r + 24)) {
+                            coin.collected = true;
+                            coinsCollected++;
+                            updateHUD();
+                            playCoinSound();
+                            spawnParticles(coin.x, coin.y, 8, ['#facc15', '#fef08a']);
+                        }
+                    }
+                }
+
+                // Collisione con le 6 Porte Magiche
+                for (var di = 0; di < doors.length; di++) {
+                    var d = doors[di];
+                    if (!d.opened && rectsOverlap(player, d)) {
+                        openStoryModal(d);
+                        return;
+                    }
+                }
+
+                // Prossimità ai 2 Tubi Verdi (Negozi 1 e 2)
+                nearShopPipe = null;
+                for (var pi = 0; pi < shopPipes.length; pi++) {
+                    var pipe = shopPipes[pi];
+                    var pipeZone = { x: pipe.x - 46, y: pipe.y - 46, w: pipe.w + 92, h: pipe.h + 46 };
+                    if (rectsOverlap(player, pipeZone)) {
+                        nearShopPipe = pipe;
+                        break;
+                    }
+                }
+                if (enterPipeBtn) {
+                    if (nearShopPipe) {
+                        enterPipeBtn.textContent = '🟩 Entra nel Tubo (' + nearShopPipe.label + ')';
+                        enterPipeBtn.classList.remove('hidden');
+                    } else {
+                        enterPipeBtn.classList.add('hidden');
+                    }
+                }
+
+                // Bandierina finale -> HAI FINITO
+                if (rectsOverlap(player, flag)) {
+                    gameState = 'VICTORY';
+                    keys.left = false;
+                    keys.right = false;
+                    playSuccessSound();
+                    spawnParticles(flag.x + 20, flag.y + 20, 60, ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#ec4899']);
+                    if (victoryStats) {
+                        victoryStats.textContent =
+                            'Porte: ' + doorsOpened + ' / ' + STORIES.length +
+                            '  •  Negozi: ' + getVisitedShopsCount() + ' / ' + shopPipes.length +
+                            '  •  Monete: ' + coinsCollected +
+                            '  •  Vite: ' + lives + ' / ' + MAX_LIVES;
+                    }
+                    showModal(victoryModal);
+                    return;
+                }
+
+                // Telecamera fluida (35% da sinistra)
+                var virtualW = viewW / (scaleY || 1);
+                var targetX = player.x - virtualW * 0.35;
+                cameraX = Math.max(0, Math.min(Math.max(0, WORLD_WIDTH - virtualW), targetX));
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, viewW, viewH);
+
+                ctx.save();
+                ctx.scale(scaleY, scaleY);
+                ctx.translate(-Math.round(cameraX), 0);
+
+                // Colline morbide sullo sfondo
+                ctx.fillStyle = '#86efac';
+                for (var hx = 0; hx < WORLD_WIDTH; hx += 360) {
+                    ctx.beginPath();
+                    ctx.arc(hx + 180, GROUND_Y + 20, 190, Math.PI, 0);
+                    ctx.fill();
+                }
+
+                // Alberelli decorativi
+                for (var tx = 140; tx < WORLD_WIDTH; tx += 540) {
+                    ctx.fillStyle = '#92400e';
+                    ctx.fillRect(tx, GROUND_Y - 56, 14, 56);
+                    ctx.fillStyle = '#16a34a';
+                    ctx.beginPath();
+                    ctx.arc(tx + 7, GROUND_Y - 72, 28, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Terreno piano
+                ctx.fillStyle = '#4ade80';
+                ctx.fillRect(0, GROUND_Y, WORLD_WIDTH, 24);
+                ctx.fillStyle = '#92400e';
+                ctx.fillRect(0, GROUND_Y + 24, WORLD_WIDTH, 220);
+
+                // Nuvole rimbalzanti
+                for (var ci = 0; ci < bouncyClouds.length; ci++) {
+                    var c = bouncyClouds[ci];
+                    var sy = 1 - c.squash * 0.25;
+                    ctx.save();
+                    ctx.translate(c.x + c.w / 2, c.y + c.h / 2);
+                    ctx.scale(1 + c.squash * 0.15, sy);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(-24, 4, 18, 0, Math.PI * 2);
+                    ctx.arc(0, -6, 22, 0, Math.PI * 2);
+                    ctx.arc(24, 4, 18, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#bae6fd';
+                    ctx.fillRect(-36, 10, 72, 6);
+                    ctx.restore();
+                }
+
+                // Spuntoni rossi/grigi
+                for (var si = 0; si < spikes.length; si++) {
+                    var s = spikes[si];
+                    var count = 3;
+                    var sw = s.w / count;
+                    for (var k = 0; k < count; k++) {
+                        ctx.beginPath();
+                        ctx.moveTo(s.x + k * sw, s.y + s.h);
+                        ctx.lineTo(s.x + k * sw + sw / 2, s.y);
+                        ctx.lineTo(s.x + (k + 1) * sw, s.y + s.h);
+                        ctx.closePath();
+                        ctx.fillStyle = k % 2 === 0 ? '#ef4444' : '#64748b';
+                        ctx.fill();
+                        ctx.strokeStyle = '#1e293b';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                    }
+                }
+
+                // Monete
+                for (var mi = 0; mi < coins.length; mi++) {
+                    var coin = coins[mi];
+                    if (coin.collected) continue;
+                    ctx.fillStyle = '#facc15';
+                    ctx.beginPath();
+                    ctx.arc(coin.x, coin.y, coin.r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#ca8a04';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                }
+
+                // 6 Porte Magiche
+                for (var di = 0; di < doors.length; di++) {
+                    var d = doors[di];
+                    ctx.fillStyle = d.opened ? '#86efac' : '#8b5cf6';
+                    ctx.beginPath();
+                    ctx.moveTo(d.x, d.y + d.h);
+                    ctx.lineTo(d.x, d.y + 30);
+                    ctx.quadraticCurveTo(d.x + d.w / 2, d.y - 10, d.x + d.w, d.y + 30);
+                    ctx.lineTo(d.x + d.w, d.y + d.h);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.strokeStyle = d.opened ? '#15803d' : '#4c1d95';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#fffdf8';
+                    ctx.font = 'bold 20px Lexend, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(d.opened ? '✓' : String(di + 1), d.x + d.w / 2, d.y + 54);
+                }
+
+                // 2 Tubi Verdi dei Negozi
+                for (var pi = 0; pi < shopPipes.length; pi++) {
+                    var p = shopPipes[pi];
+                    ctx.fillStyle = p.visited ? '#dcfce7' : '#fef08a';
+                    ctx.strokeStyle = p.visited ? '#16a34a' : '#ca8a04';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.roundRect(p.x - 24, p.y - 48, p.w + 48, 34, 10);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.fillStyle = p.visited ? '#14532d' : '#854d0e';
+                    ctx.font = 'bold 14px Lexend, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('⭐ ' + p.label, p.x + p.w / 2, p.y - 26);
+
+                    ctx.fillStyle = '#16a34a';
+                    ctx.fillRect(p.x + 8, p.y + 22, p.w - 16, p.h - 22);
+                    ctx.fillStyle = '#4ade80';
+                    ctx.fillRect(p.x + 18, p.y + 22, 14, p.h - 22);
+                    ctx.strokeStyle = '#052e16';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(p.x + 8, p.y + 22, p.w - 16, p.h - 22);
+                    ctx.fillStyle = '#22c55e';
+                    ctx.fillRect(p.x, p.y, p.w, 24);
+                    ctx.strokeRect(p.x, p.y, p.w, 24);
+                }
+
+                // Bandierina finale
+                ctx.fillStyle = '#374151';
+                ctx.fillRect(flag.x, flag.y, 7, flag.h);
+                ctx.fillStyle = doorsOpened >= STORIES.length ? '#22c55e' : '#f59e0b';
+                ctx.beginPath();
+                ctx.moveTo(flag.x + 7, flag.y + 6);
+                ctx.lineTo(flag.x + 62, flag.y + 26);
+                ctx.lineTo(flag.x + 7, flag.y + 48);
+                ctx.closePath();
+                ctx.fill();
+
+                // Giocatore (con lampeggio invincibilità)
+                if (!(player.invulnTimer > 0 && Math.floor(player.invulnTimer / 6) % 2 === 0)) {
+                    drawCharacterGraphic(ctx, player.x, player.y, player.w, player.h, player.facing, selectedCharacter, inventory);
+                }
+
+                // Particelle e coriandoli
+                for (var ci2 = 0; ci2 < particles.length; ci2++) {
+                    var pt = particles[ci2];
+                    ctx.fillStyle = pt.color;
+                    ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+                }
+
+                ctx.restore();
+            }
+
+            function loop() {
+                update();
+                draw();
+                requestAnimationFrame(loop);
+            }
+
+            buildLevel();
+            resizeCanvas();
+            loop();
+        })();
+    </script>
+</body>
+</html>
